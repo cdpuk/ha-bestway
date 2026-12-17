@@ -47,7 +47,13 @@ from typing import Any
 from aiohttp import ClientSession
 
 from ..const import Backend
-from ..model import BestwayApiResults, BestwayDevice, BubblesLevel, RawSnapshot
+from ..model import (
+    BestwayApiResults,
+    BestwayDevice,
+    BestwayDeviceType,
+    BubblesLevel,
+    RawSnapshot,
+)
 from ..raw_state import RawStateApi
 from ..redact import redact, redact_text
 from ..translation import v01_attrs_from_shadow
@@ -62,6 +68,17 @@ SMARTSPA_ENDPOINTS = {
     "EU": "https://smart-spa-eu-app.bestwaycorp.com",
     "US": "https://smart-spa-us-app.bestwaycorp.com",
     "CN": "https://smart-spa-cn-app.bestwaycorp.com",
+}
+
+# The gateway serves an original Airjet's shadow with its raw Gizwits datapoint
+# names, and writes must use those same names: one sent under a V02 name is
+# accepted with 200/data:true and silently discarded.
+_RAW_AIRJET_WRITE_NAMES = {
+    "power_state": "power",
+    "filter_state": "filter_power",
+    "heater_state": "heat_power",
+    "wave_state": "wave_power",
+    "temperature_setting": "temp_set",
 }
 
 TIMEOUT = 20  # the gateway can be slow; 10s caused spurious failures upstream
@@ -306,7 +323,12 @@ class SmartSpaApi(RawStateApi):
             # productKeys to a series directly. Confirmed on live hardware:
             #   F12D9Q = Lay-Z-Spa San Francisco HydroJet Pro (EU)
             #   FTEW0E = Airjet / UltraFit (EU + US, from issue #135 reports)
-            _pk_series = {"F12D9Q": "HYDROJET_PRO", "FTEW0E": "ULTRAFIT_AIRJET"}
+            #   fbc861733103419b9c2a09c71584cfe5 = original Airjet (EU)
+            _pk_series = {
+                "F12D9Q": "HYDROJET_PRO",
+                "FTEW0E": "ULTRAFIT_AIRJET",
+                "fbc861733103419b9c2a09c71584cfe5": "AIRJET_RAW",
+            }
             # The EU gateway reports availability as `onlineStatus` (1/0) in the
             # device list; `isOnline`/`is_online`/`online` are never present.
             # Aliases kept in case other regions differ.
@@ -356,8 +378,11 @@ class SmartSpaApi(RawStateApi):
 
                 _LOGGER.debug("SmartSpa shadow for %s: %s", device_id, shadow)
 
-                # Same shadow vocabulary as the AWS IoT backend serves.
-                mapped = v01_attrs_from_shadow(shadow)
+                if self._is_raw_airjet(device_id):
+                    mapped = dict(shadow)
+                else:
+                    # Same shadow vocabulary as the AWS IoT backend serves.
+                    mapped = v01_attrs_from_shadow(shadow)
 
                 # Read-back quirk: this gateway reads wave_state back as
                 # binary (1, sometimes 2) while running, but the 3-way
@@ -432,6 +457,11 @@ class SmartSpaApi(RawStateApi):
             return 1 if numeric else 0
         return numeric
 
+    def _is_raw_airjet(self, device_id: str) -> bool:
+        """Whether the gateway speaks raw Airjet datapoint names for a device."""
+        device = self.devices.get(device_id)
+        return device is not None and device.device_type == BestwayDeviceType.AIRJET_SPA
+
     async def set_device_state(
         self, device_id: str, state_updates: dict[str, Any]
     ) -> bool:
@@ -447,6 +477,11 @@ class SmartSpaApi(RawStateApi):
         }
         if not datapoints:
             return False
+        if self._is_raw_airjet(device_id):
+            datapoints = {
+                _RAW_AIRJET_WRITE_NAMES.get(key, key): value
+                for key, value in datapoints.items()
+            }
 
         body = _envelope(json.dumps(datapoints, separators=(",", ":")))
         # ^ the whole point: data is a *string*. An attrs-object variant

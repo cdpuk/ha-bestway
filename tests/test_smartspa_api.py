@@ -15,7 +15,13 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from custom_components.bestway.const import Backend
-from custom_components.bestway.model import BestwayDevice, BubblesLevel, HeaterState
+from custom_components.bestway.model import (
+    BestwayDevice,
+    BestwayDeviceType,
+    BubblesLevel,
+    HeaterState,
+    TemperatureUnit,
+)
 from custom_components.bestway.smartspa.api import (
     SMARTSPA_APP_ID,
     SmartSpaApi,
@@ -357,6 +363,107 @@ async def test_fetch_data_propagates_auth_failure(api):
 
     with pytest.raises(SmartSpaAuthException):
         await api.fetch_data()
+
+
+# -------------------------------------------------------------- raw Airjet
+
+_RAW_AIRJET_KEY = "fbc861733103419b9c2a09c71584cfe5"
+_RAW_AIRJET_ID = "aabbccddeeff"
+
+# Shape captured from a live original Airjet paired through Bestway Connect.
+_RAW_AIRJET_SHADOW = {
+    "power": 1,
+    "filter_power": 1,
+    "heat_power": 1,
+    "heat_temp_reach": 0,
+    "wave_power": 0,
+    "locked": 1,
+    "temp_now": 37,
+    "temp_set": 38,
+    "temp_set_unit": "摄氏",
+    "earth": 0,
+    "system_err1": 0,
+    "system_err2": 0,
+}
+
+
+@pytest.fixture
+async def raw_airjet_api(api):
+    """An api whose account holds a single original Airjet."""
+    api._routing.clear()
+    api._request = AsyncMock(
+        return_value={
+            "code": "200",
+            "data": [
+                {
+                    "productKey": _RAW_AIRJET_KEY,
+                    "mac": _RAW_AIRJET_ID,
+                    "onlineStatus": 1,
+                }
+            ],
+        }
+    )
+    await api.refresh_bindings()
+    return api
+
+
+async def test_raw_airjet_status_is_populated(raw_airjet_api):
+    """An original Airjet's raw shadow names reach the typed status."""
+    raw_airjet_api._request = AsyncMock(
+        return_value={"code": "200", "data": dict(_RAW_AIRJET_SHADOW)}
+    )
+
+    status = (await raw_airjet_api.fetch_data()).devices[_RAW_AIRJET_ID]
+
+    assert (
+        raw_airjet_api.devices[_RAW_AIRJET_ID].device_type
+        is BestwayDeviceType.AIRJET_SPA
+    )
+    assert status.power is True
+    assert status.filtering is True
+    assert status.heater is HeaterState.HEATING
+    assert status.current_temperature == 37
+    assert status.target_temperature == 38
+    assert status.temperature_unit is TemperatureUnit.CELSIUS
+    assert status.bubbles is BubblesLevel.OFF
+    assert status.locked is True
+    assert status.errors == []
+
+
+async def test_raw_airjet_reports_faults(raw_airjet_api):
+    """A fault flag in the raw shadow shows up as an error."""
+    raw_airjet_api._request = AsyncMock(
+        return_value={"code": "200", "data": {**_RAW_AIRJET_SHADOW, "system_err2": 1}}
+    )
+
+    status = (await raw_airjet_api.fetch_data()).devices[_RAW_AIRJET_ID]
+
+    assert status.errors == ["system_err2"]
+
+
+async def test_raw_airjet_writes_use_raw_names(raw_airjet_api):
+    """Commands go out under the names the device's own shadow uses."""
+    raw_airjet_api._request = AsyncMock(return_value={"code": "200", "data": True})
+
+    await raw_airjet_api.set_power(_RAW_AIRJET_ID, True)
+    await raw_airjet_api.set_filter(_RAW_AIRJET_ID, True)
+    await raw_airjet_api.set_heat(_RAW_AIRJET_ID, False)
+    await raw_airjet_api.set_bubbles(_RAW_AIRJET_ID, BubblesLevel.MAX)
+    await raw_airjet_api.set_target_temperature(_RAW_AIRJET_ID, 37)
+    await raw_airjet_api.set_locked(_RAW_AIRJET_ID, False)
+
+    sent = [
+        json.loads(call[0][2]["data"])
+        for call in raw_airjet_api._request.call_args_list
+    ]
+    assert sent == [
+        {"power": 1},
+        {"filter_power": 1},
+        {"heat_power": 0},
+        {"wave_power": 1},
+        {"temp_set": 37},
+        {"locked": 0},
+    ]
 
 
 # ------------------------------------------------------------------- control
