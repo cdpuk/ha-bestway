@@ -4,9 +4,10 @@ Every backend ends up speaking one of three Gizwits wire vocabularies by the
 time its raw/normalized attrs reach here:
 
 - Raw Airjet (`AIRJET_SPA` only): the only device type Gizwits never
-  normalized. Field names like `heat_power`, `wave_power`, `temp_set_unit`.
-- The V01 vocabulary: Gizwits V01 devices natively, plus everything AWS IoT
-  and SmartSpa emit after `v01_attrs_from_shadow` (below) maps their shadow
+  normalized, and the SmartSpa gateway serves it unchanged. Field names like
+  `heat_power`, `wave_power`, `temp_set_unit`.
+- The V01 vocabulary: Gizwits V01 devices natively, plus everything else AWS
+  IoT and SmartSpa emit after `v01_attrs_from_shadow` (below) maps their shadow
   onto it. Field names like `heat`, `wave`, `Tset`, `Tunit`.
 - Pool filter: `power`, `time`, `filter` (meaning "change required" here,
   not "filtering" - the typed model disambiguates what the raw vocabulary

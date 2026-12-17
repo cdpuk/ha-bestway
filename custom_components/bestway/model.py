@@ -58,6 +58,7 @@ class BestwayDeviceType(Enum):
         """
         mapping = {
             "AIRJET": BestwayDeviceType.AIRJET_V02,
+            "AIRJET_RAW": BestwayDeviceType.AIRJET_SPA,
             "ULTRAFIT_AIRJET": BestwayDeviceType.ULTRAFIT_AIRJET_V02,
             "HYDROJET": BestwayDeviceType.HYDROJET_V02,
             "HYDROJET_PRO": BestwayDeviceType.HYDROJET_PRO_V02,
