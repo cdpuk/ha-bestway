@@ -398,25 +398,25 @@ class TestClimateTunitSafety:
         from homeassistant.const import UnitOfTemperature
 
         thermostat = self._make_thermostat(TemperatureUnit.CELSIUS)
-        assert thermostat.temperature_unit == str(UnitOfTemperature.CELSIUS)
+        assert thermostat.native_temperature_unit == str(UnitOfTemperature.CELSIUS)
 
     def test_temperature_unit_fahrenheit(self):
         """Returns Fahrenheit when the typed unit is FAHRENHEIT."""
         from homeassistant.const import UnitOfTemperature
 
         thermostat = self._make_thermostat(TemperatureUnit.FAHRENHEIT)
-        assert thermostat.temperature_unit == str(UnitOfTemperature.FAHRENHEIT)
+        assert thermostat.native_temperature_unit == str(UnitOfTemperature.FAHRENHEIT)
 
     def test_temperature_unit_missing_defaults_to_celsius(self):
         """Returns Celsius when the typed unit is unknown (no crash)."""
         from homeassistant.const import UnitOfTemperature
 
         thermostat = self._make_thermostat(None)
-        assert thermostat.temperature_unit == str(UnitOfTemperature.CELSIUS)
+        assert thermostat.native_temperature_unit == str(UnitOfTemperature.CELSIUS)
 
     def test_temperature_unit_with_no_status(self):
         """Returns Celsius when status is None."""
         from homeassistant.const import UnitOfTemperature
 
         thermostat = self._make_thermostat_no_status()
-        assert thermostat.temperature_unit == str(UnitOfTemperature.CELSIUS)
+        assert thermostat.native_temperature_unit == str(UnitOfTemperature.CELSIUS)
