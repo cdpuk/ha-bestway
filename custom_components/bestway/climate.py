@@ -116,19 +116,19 @@ class SpaThermostat(BestwayEntity, ClimateEntity):
         )
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the current temperature."""
         return self.status.current_temperature if self.status else None
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the temperature we try to reach."""
         if self._optimistic_tset.value is not None:
             return float(self._optimistic_tset.value)
         return self.status.target_temperature if self.status else None
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the unit of measurement used by the platform."""
         if self.status and self.status.temperature_unit is TemperatureUnit.FAHRENHEIT:
             return str(UnitOfTemperature.FAHRENHEIT)
@@ -143,7 +143,7 @@ class SpaThermostat(BestwayEntity, ClimateEntity):
         """
         return (
             _SPA_MIN_TEMP_C
-            if self.temperature_unit == UnitOfTemperature.CELSIUS
+            if self.native_temperature_unit == UnitOfTemperature.CELSIUS
             else _SPA_MIN_TEMP_F
         )
 
@@ -156,7 +156,7 @@ class SpaThermostat(BestwayEntity, ClimateEntity):
         """
         return (
             _SPA_MAX_TEMP_C
-            if self.temperature_unit == UnitOfTemperature.CELSIUS
+            if self.native_temperature_unit == UnitOfTemperature.CELSIUS
             else _SPA_MAX_TEMP_F
         )
 
