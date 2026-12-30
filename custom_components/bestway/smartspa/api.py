@@ -306,7 +306,12 @@ class SmartSpaApi(RawStateApi):
             # productKeys to a series directly. Confirmed on live hardware:
             #   F12D9Q = Lay-Z-Spa San Francisco HydroJet Pro (EU)
             #   FTEW0E = Airjet / UltraFit (EU + US, from issue #135 reports)
-            _pk_series = {"F12D9Q": "HYDROJET_PRO", "FTEW0E": "ULTRAFIT_AIRJET"}
+            #   T8HDVS = Lay-Z-Spa Dominica HydroJet, model 6001S (EU)
+            _pk_series = {
+                "F12D9Q": "HYDROJET_PRO",
+                "FTEW0E": "ULTRAFIT_AIRJET",
+                "T8HDVS": "HYDROJET",
+            }
             # The EU gateway reports availability as `onlineStatus` (1/0) in the
             # device list; `isOnline`/`is_online`/`online` are never present.
             # Aliases kept in case other regions differ.
