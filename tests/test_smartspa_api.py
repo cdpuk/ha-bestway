@@ -15,7 +15,13 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from custom_components.bestway.const import Backend
-from custom_components.bestway.model import BestwayDevice, BubblesLevel, HeaterState
+from custom_components.bestway.features import features_for
+from custom_components.bestway.model import (
+    BestwayDevice,
+    BestwayDeviceType,
+    BubblesLevel,
+    HeaterState,
+)
 from custom_components.bestway.smartspa.api import (
     SMARTSPA_APP_ID,
     SmartSpaApi,
@@ -211,6 +217,22 @@ async def test_refresh_bindings_real_world_shape(api):
     assert api._routing["6879c4d585ab"] == ("F12D9Q", "6879c4d585ab")
     # The live gateway reports availability as `onlineStatus`
     assert device.is_online is True
+
+
+async def test_refresh_bindings_dominica_hydrojet_gets_jets(api):
+    """T8HDVS arrives without a productName but must still expose jets."""
+    api._request = AsyncMock(
+        return_value={
+            "code": "200",
+            "data": [{"productKey": "T8HDVS", "mac": "aabbccddeeff"}],
+        }
+    )
+
+    await api.refresh_bindings()
+
+    device = api.devices["aabbccddeeff"]
+    assert device.device_type == BestwayDeviceType.HYDROJET_V02
+    assert features_for(device, {}).jets_switch is True
 
 
 async def test_refresh_bindings_wrapped_list_shapes(api):

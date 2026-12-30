@@ -18,3 +18,4 @@ The _Lay-Z-Spa_ brand is used globally, whereas the _SaluSpa_ brand is US-specif
 | Bestway Smart Touch Wi-Fi Filter Pump | Gitwitz  | Pool Filter   |                  |
 | San Francisco HydroJet Pro            | SmartSpa |               | #135             |
 | Hollywood AirJet                      | SmartSpa |               | #135             |
+| Dominica HydroJet (6001S)             | SmartSpa |               | #196             |
